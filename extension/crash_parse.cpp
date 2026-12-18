@@ -691,8 +691,13 @@ bool Validate(const char *path, char *reason, size_t reasonLength)
 		}
 
 		uint32_t streamType = ReadUInt32LE(&entry[0]);
-		uint32_t streamRva = ReadUInt32LE(&entry[4]);
-		uint32_t streamSize = ReadUInt32LE(&entry[8]);
+		// MINIDUMP_DIRECTORY is a stream type followed by a
+		// MINIDUMP_LOCATION_DESCRIPTOR, whose fields are DataSize first and Rva
+		// second. Taking DataSize for the Rva sends the thread-count probe below
+		// to the wrong offset: in a real dump offset 676 landed on a thread id
+		// (4098159) and the healthy dump was refused as having that many threads.
+		uint32_t streamSize = ReadUInt32LE(&entry[4]);
+		uint32_t streamRva = ReadUInt32LE(&entry[8]);
 
 		if (streamType == 0) {
 			// MD_UNUSED_STREAM: a hole in the directory, not a payload.
